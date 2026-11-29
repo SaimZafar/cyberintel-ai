@@ -25,6 +25,8 @@ Use the full version with 45 columns (it contains `id`, `sttl` and `ct_state_ttl
 
 ## Install
 
+All commands in this file run from inside the `ai/` folder.
+
 Python 3.12 or newer, then from the project folder:
 
 ```powershell
