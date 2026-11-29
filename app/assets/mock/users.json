@@ -1,0 +1,16 @@
+[
+  {
+    "id": 1,
+    "name": "Alex Mercer",
+    "email": "analyst@cyberintel.test",
+    "password": "password123",
+    "role": "analyst"
+  },
+  {
+    "id": 2,
+    "name": "Sarah Connor (Lead Admin)",
+    "email": "admin@cyberintel.test",
+    "password": "adminpassword",
+    "role": "admin"
+  }
+]

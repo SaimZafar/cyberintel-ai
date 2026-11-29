@@ -1,0 +1,8 @@
+{
+  "low": 12,
+  "medium": 8,
+  "high": 5,
+  "critical": 3,
+  "events_processed": 1240,
+  "connection": "live"
+}

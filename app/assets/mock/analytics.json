@@ -1,0 +1,56 @@
+{
+  "today": {
+    "by_category": { "DoS": 9, "Exploits": 7, "Fuzzers": 4, "Generic": 3, "Reconnaissance": 3, "Backdoor": 2 },
+    "over_time": [
+      { "label": "00:00", "count": 2 },
+      { "label": "04:00", "count": 4 },
+      { "label": "08:00", "count": 7 },
+      { "label": "12:00", "count": 9 },
+      { "label": "16:00", "count": 5 },
+      { "label": "20:00", "count": 1 }
+    ],
+    "by_severity": { "Low": 12, "Medium": 8, "High": 5, "Critical": 3 },
+    "top_services": [
+      { "service": "http", "count": 11 },
+      { "service": "dns", "count": 6 },
+      { "service": "ssh", "count": 5 },
+      { "service": "smtp", "count": 3 }
+    ]
+  },
+  "7d": {
+    "by_category": { "DoS": 42, "Exploits": 35, "Reconnaissance": 28, "Fuzzers": 19, "Generic": 15, "Analysis": 9, "Backdoor": 6 },
+    "over_time": [
+      { "label": "Mon", "count": 14 },
+      { "label": "Tue", "count": 19 },
+      { "label": "Wed", "count": 25 },
+      { "label": "Thu", "count": 22 },
+      { "label": "Fri", "count": 31 },
+      { "label": "Sat", "count": 16 },
+      { "label": "Sun", "count": 12 }
+    ],
+    "by_severity": { "Low": 64, "Medium": 41, "High": 22, "Critical": 12 },
+    "top_services": [
+      { "service": "http", "count": 58 },
+      { "service": "dns", "count": 34 },
+      { "service": "ssh", "count": 27 },
+      { "service": "ftp", "count": 12 }
+    ]
+  },
+  "30d": {
+    "by_category": { "DoS": 185, "Exploits": 142, "Reconnaissance": 110, "Fuzzers": 76, "Generic": 55, "Backdoor": 34, "Analysis": 21, "Shellcode": 14, "Worms": 8 },
+    "over_time": [
+      { "label": "W1", "count": 95 },
+      { "label": "W2", "count": 130 },
+      { "label": "W3", "count": 160 },
+      { "label": "W4", "count": 125 }
+    ],
+    "by_severity": { "Low": 280, "Medium": 175, "High": 115, "Critical": 50 },
+    "top_services": [
+      { "service": "http", "count": 245 },
+      { "service": "dns", "count": 150 },
+      { "service": "ssh", "count": 112 },
+      { "service": "smtp", "count": 68 },
+      { "service": "ftp", "count": 45 }
+    ]
+  }
+}

@@ -1,0 +1,1028 @@
+[
+  {
+    "id": 105,
+    "source_id": "host-17",
+    "attack_category": "DoS",
+    "family": "Denial-of-Service",
+    "confident": true,
+    "confidence": 0.97,
+    "anomaly_score": 0.88,
+    "severity_score": 87.0,
+    "severity_level": "Critical",
+    "severity_breakdown": {
+      "confidence": 0.97,
+      "anomaly": 0.88,
+      "category_weight": 0.90
+    },
+    "status": "New",
+    "created_at": "2026-11-08T09:42:12Z",
+    "top_features": [
+      {
+        "name": "sload",
+        "value": 88888888.0,
+        "contribution": 0.43,
+        "direction": "supports",
+        "text": "source load (bits per second) is 88,888,888, higher than 96% of normal traffic"
+      },
+      {
+        "name": "rate",
+        "value": 45210.5,
+        "contribution": 0.31,
+        "direction": "supports",
+        "text": "packet transmission rate exceeds 45,000 pkts/sec across ingress port 80"
+      },
+      {
+        "name": "syn_ack_ratio",
+        "value": 0.04,
+        "contribution": 0.18,
+        "direction": "supports",
+        "text": "TCP SYN to ACK ratio indicates uncompleted handshakes flooding connection pool"
+      },
+      {
+        "name": "ct_srv_src",
+        "value": 140,
+        "contribution": 0.08,
+        "direction": "argues against",
+        "text": "connection count from source host to service is distributed across multiple subnets"
+      }
+    ],
+    "explanation_text": "The engine classified this flow as DoS with 97% confidence. Severity is Critical (score 87.0). Extreme bit rates and SYN-ACK asymmetry strongly resemble an orchestrated SYN-flood targeting gateway ingress.",
+    "suggested_steps": [
+      "Check traffic volume to the target host and availability of the ingress gateway",
+      "Identify the main source IP blocks and verify if traffic originates from known CDN nodes",
+      "Prepare dynamic rate-limiting or null-route filter for analyst authorization"
+    ],
+    "explanation_source": "template",
+    "model_version": "v1.4",
+    "notes": [
+      {
+        "id": 1,
+        "user_name": "Analyst One",
+        "note_text": "Checked the source subnet, matches spikes observed during previous stress drill.",
+        "created_at": "2026-11-08T09:48:00Z"
+      },
+      {
+        "id": 2,
+        "user_name": "Sarah Connor",
+        "note_text": "Mitigation applied on perimeter border router. Awaiting traffic normalization.",
+        "created_at": "2026-11-08T09:55:00Z"
+      }
+    ]
+  },
+  {
+    "id": 107,
+    "source_id": "srv-db-03",
+    "attack_category": "Backdoor",
+    "family": "Exploit-type",
+    "confident": false,
+    "confidence": 0.62,
+    "anomaly_score": 0.81,
+    "severity_score": 78.0,
+    "severity_level": "High",
+    "severity_breakdown": {
+      "confidence": 0.62,
+      "anomaly": 0.81,
+      "category_weight": 0.85
+    },
+    "status": "New",
+    "created_at": "2026-11-08T09:30:45Z",
+    "top_features": [
+      {
+        "name": "sttl",
+        "value": 62,
+        "contribution": 0.38,
+        "direction": "supports",
+        "text": "source time-to-live is 62, atypical for internal database node communication"
+      },
+      {
+        "name": "dbytes",
+        "value": 142050,
+        "contribution": 0.28,
+        "direction": "supports",
+        "text": "destination outbound payload bytes show unexpected persistence channel beaconing"
+      },
+      {
+        "name": "service",
+        "value": "tcp_tunnel",
+        "contribution": 0.20,
+        "direction": "supports",
+        "text": "traffic signature matches encrypted tunneled protocol over non-standard port 8443"
+      },
+      {
+        "name": "ct_dst_ltm",
+        "value": 3,
+        "contribution": 0.14,
+        "direction": "argues against",
+        "text": "low local target connection density counters automated propagation patterns"
+      }
+    ],
+    "explanation_text": "The engine classified this flow with 62% confidence. Because confidence is below deterministic threshold, it has been flagged as Exploit-type family anomaly. Persistent periodic egress suggests reverse shell telemetry.",
+    "suggested_steps": [
+      "Quarantine host srv-db-03 from primary subnet and snapshot memory state",
+      "Inspect listening processes on port 8443 and verify binary signature against baseline",
+      "Check database query audit log for recent unauthorized escalated privileges"
+    ],
+    "explanation_source": "template",
+    "model_version": "v1.4",
+    "notes": []
+  },
+  {
+    "id": 101,
+    "source_id": "app-api-01",
+    "attack_category": "Exploits",
+    "family": "Remote-Code-Execution",
+    "confident": true,
+    "confidence": 0.94,
+    "anomaly_score": 0.91,
+    "severity_score": 92.0,
+    "severity_level": "Critical",
+    "severity_breakdown": {
+      "confidence": 0.94,
+      "anomaly": 0.91,
+      "category_weight": 0.95
+    },
+    "status": "Confirmed",
+    "created_at": "2026-11-08T09:15:00Z",
+    "top_features": [
+      {
+        "name": "trans_depth",
+        "value": 12,
+        "contribution": 0.45,
+        "direction": "supports",
+        "text": "pipelined HTTP transaction depth reaches 12, characteristic of deserialization exploit"
+      },
+      {
+        "name": "ct_state_ttl",
+        "value": 6,
+        "contribution": 0.32,
+        "direction": "supports",
+        "text": "state TTL flags indicate anomalous session tampering"
+      },
+      {
+        "name": "dload",
+        "value": 5420000.0,
+        "contribution": 0.23,
+        "direction": "supports",
+        "text": "rapid response payload exfiltration rate exceeds 5.4 Mbps"
+      }
+    ],
+    "explanation_text": "Known vulnerability exploit signature detected targeting Spring framework endpoint with 94% confidence. Malicious payload payload delivered in HTTP request body.",
+    "suggested_steps": [
+      "Block originating IP at web application firewall (WAF)",
+      "Patch vulnerable Spring cloud gateway service to latest release",
+      "Review application error logs for stack traces during time of injection"
+    ],
+    "explanation_source": "template",
+    "model_version": "v1.4",
+    "notes": [
+      {
+        "id": 10,
+        "user_name": "Alex Mercer",
+        "note_text": "WAF rule #8092 enabled. Exploitation attempt halted.",
+        "created_at": "2026-11-08T09:22:00Z"
+      }
+    ]
+  },
+  {
+    "id": 102,
+    "source_id": "gw-router-04",
+    "attack_category": "Reconnaissance",
+    "family": "Port-Scan",
+    "confident": true,
+    "confidence": 0.89,
+    "anomaly_score": 0.72,
+    "severity_score": 68.0,
+    "severity_level": "High",
+    "severity_breakdown": {
+      "confidence": 0.89,
+      "anomaly": 0.72,
+      "category_weight": 0.70
+    },
+    "status": "New",
+    "created_at": "2026-11-08T08:50:30Z",
+    "top_features": [
+      {
+        "name": "ct_dst_sport_ltm",
+        "value": 85,
+        "contribution": 0.50,
+        "direction": "supports",
+        "text": "source connected to 85 distinct ports on target within 100 milliseconds"
+      },
+      {
+        "name": "spkts",
+        "value": 120,
+        "contribution": 0.30,
+        "direction": "supports",
+        "text": "rapid single-packet probes with no established session payload"
+      },
+      {
+        "name": "dloss",
+        "value": 82,
+        "contribution": 0.20,
+        "direction": "supports",
+        "text": "closed port resets returned by host firewall indicate sweeping probe"
+      }
+    ],
+    "explanation_text": "High-speed sequential port sweep detected across internal subnet management interfaces. Indicates preparatory reconnaissance prior to targeted exploitation.",
+    "suggested_steps": [
+      "Identify device hosting source MAC address on local switch",
+      "Isolate originating switch port to quarantine unauthorized scanning host",
+      "Audit network perimeter access control lists (ACLs)"
+    ],
+    "explanation_source": "template",
+    "model_version": "v1.4",
+    "notes": []
+  },
+  {
+    "id": 103,
+    "source_id": "auth-srv-02",
+    "attack_category": "Fuzzers",
+    "family": "Protocol-Fuzzing",
+    "confident": true,
+    "confidence": 0.85,
+    "anomaly_score": 0.65,
+    "severity_score": 58.0,
+    "severity_level": "Medium",
+    "severity_breakdown": {
+      "confidence": 0.85,
+      "anomaly": 0.65,
+      "category_weight": 0.60
+    },
+    "status": "Confirmed",
+    "created_at": "2026-11-08T08:35:10Z",
+    "top_features": [
+      {
+        "name": "djit",
+        "value": 412.8,
+        "contribution": 0.42,
+        "direction": "supports",
+        "text": "extreme jitter in destination response packets suggests service crash / restart loops"
+      },
+      {
+        "name": "sbytes",
+        "value": 98450,
+        "contribution": 0.35,
+        "direction": "supports",
+        "text": "semi-structured malformed ASN.1 protocol payloads"
+      },
+      {
+        "name": "tcprtt",
+        "value": 0.082,
+        "contribution": 0.23,
+        "direction": "argues against",
+        "text": "round trip time remains stable despite input mutation"
+      }
+    ],
+    "explanation_text": "Malformed token mutation stream sent against LDAP authentication daemon. Server experiencing intermittent latency handling unhandled buffer exceptions.",
+    "suggested_steps": [
+      "Check LDAP service health and ensure daemon has not spawned core dump",
+      "Inspect reverse proxy sanitize filter rules for authentication endpoints"
+    ],
+    "explanation_source": "template",
+    "model_version": "v1.4",
+    "notes": [
+      {
+        "id": 15,
+        "user_name": "Analyst One",
+        "note_text": "Confirmed fuzzing tool fingerprints. IP added to temp drop list.",
+        "created_at": "2026-11-08T08:42:00Z"
+      }
+    ]
+  },
+  {
+    "id": 104,
+    "source_id": "edge-proxy-09",
+    "attack_category": "Generic",
+    "family": "Anomalous-Traffic",
+    "confident": true,
+    "confidence": 0.76,
+    "anomaly_score": 0.52,
+    "severity_score": 48.0,
+    "severity_level": "Medium",
+    "severity_breakdown": {
+      "confidence": 0.76,
+      "anomaly": 0.52,
+      "category_weight": 0.50
+    },
+    "status": "False Alarm",
+    "created_at": "2026-11-08T08:10:00Z",
+    "top_features": [
+      {
+        "name": "proto",
+        "value": "udp",
+        "contribution": 0.40,
+        "direction": "supports",
+        "text": "high UDP payload volume without standard header validation"
+      },
+      {
+        "name": "dur",
+        "value": 312.4,
+        "contribution": 0.35,
+        "direction": "supports",
+        "text": "long-lived uninterrupted stream duration"
+      },
+      {
+        "name": "service",
+        "value": "media-sync",
+        "contribution": 0.25,
+        "direction": "argues against",
+        "text": "traffic matches known enterprise video conferencing transport codec"
+      }
+    ],
+    "explanation_text": "Uncommon UDP stream flagged by heuristic anomaly detector. Investigation showed legitimate internal media broadcast server synchronization.",
+    "suggested_steps": [
+      "Whitelisting of media streaming IP block in anomaly detection model"
+    ],
+    "explanation_source": "template",
+    "model_version": "v1.4",
+    "notes": [
+      {
+        "id": 19,
+        "user_name": "Alex Mercer",
+        "note_text": "False alarm. Validated with VoIP infrastructure team. Marking resolved.",
+        "created_at": "2026-11-08T08:20:00Z"
+      }
+    ]
+  },
+  {
+    "id": 106,
+    "source_id": "storage-nas-01",
+    "attack_category": "Analysis",
+    "family": "Information-Leakage",
+    "confident": true,
+    "confidence": 0.71,
+    "anomaly_score": 0.40,
+    "severity_score": 38.0,
+    "severity_level": "Low",
+    "severity_breakdown": {
+      "confidence": 0.71,
+      "anomaly": 0.40,
+      "category_weight": 0.40
+    },
+    "status": "Resolved",
+    "created_at": "2026-11-08T07:45:00Z",
+    "top_features": [
+      {
+        "name": "dbytes",
+        "value": 15400,
+        "contribution": 0.55,
+        "direction": "supports",
+        "text": "multiple directory index listings returned in rapid succession"
+      },
+      {
+        "name": "swin",
+        "value": 255,
+        "contribution": 0.45,
+        "direction": "supports",
+        "text": "standard browser user-agent window scaling"
+      }
+    ],
+    "explanation_text": "Automated web crawler indexed misconfigured public directory containing system build metadata. Access restricted and index permissions sanitized.",
+    "suggested_steps": [
+      "Verify directory indexing disabled in Nginx virtual host configuration"
+    ],
+    "explanation_source": "template",
+    "model_version": "v1.4",
+    "notes": []
+  },
+  {
+    "id": 108,
+    "source_id": "endpoint-win-44",
+    "attack_category": "Shellcode",
+    "family": "Memory-Corruption",
+    "confident": true,
+    "confidence": 0.96,
+    "anomaly_score": 0.95,
+    "severity_score": 95.0,
+    "severity_level": "Critical",
+    "severity_breakdown": {
+      "confidence": 0.96,
+      "anomaly": 0.95,
+      "category_weight": 0.98
+    },
+    "status": "New",
+    "created_at": "2026-11-08T07:15:22Z",
+    "top_features": [
+      {
+        "name": "sbytes",
+        "value": 4096,
+        "contribution": 0.48,
+        "direction": "supports",
+        "text": "NOP sled binary pattern detected in SMB socket buffer stream"
+      },
+      {
+        "name": "sttl",
+        "value": 128,
+        "contribution": 0.32,
+        "direction": "supports",
+        "text": "injected byte sequence matches known Metasploit shellcode stub"
+      },
+      {
+        "name": "ct_flw_http_mthd",
+        "value": 0,
+        "contribution": 0.20,
+        "direction": "supports",
+        "text": "raw TCP socket bypassing standard higher-level protocols"
+      }
+    ],
+    "explanation_text": "Critical memory injection payload detected traversing SMB port 445 into workstation endpoint. Imminent remote shell execution intercepted.",
+    "suggested_steps": [
+      "Isolate endpoint-win-44 from network immediately via EDR agent",
+      "Revoke Kerberos ticket for logged-in user session",
+      "Initiate full forensic drive capture"
+    ],
+    "explanation_source": "template",
+    "model_version": "v1.4",
+    "notes": []
+  },
+  {
+    "id": 109,
+    "source_id": "vpn-gw-01",
+    "attack_category": "Worms",
+    "family": "Automated-Spreader",
+    "confident": true,
+    "confidence": 0.92,
+    "anomaly_score": 0.89,
+    "severity_score": 86.0,
+    "severity_level": "Critical",
+    "severity_breakdown": {
+      "confidence": 0.92,
+      "anomaly": 0.89,
+      "category_weight": 0.92
+    },
+    "status": "Confirmed",
+    "created_at": "2026-11-08T06:50:11Z",
+    "top_features": [
+      {
+        "name": "ct_dst_src_ltm",
+        "value": 240,
+        "contribution": 0.45,
+        "direction": "supports",
+        "text": "exponential propagation across contiguous IP range /24 within 30 seconds"
+      },
+      {
+        "name": "dload",
+        "value": 18200000.0,
+        "contribution": 0.35,
+        "direction": "supports",
+        "text": "rapid lateral payload distribution to internal network peers"
+      },
+      {
+        "name": "smeansz",
+        "value": 680,
+        "contribution": 0.20,
+        "direction": "supports",
+        "text": "uniform replicated packet dimensions match worm transport profile"
+      }
+    ],
+    "explanation_text": "High-velocity self-propagating worm routine propagating via unpatched vulnerability across VPN client subnets. Rapid isolation mandated.",
+    "suggested_steps": [
+      "Terminate active VPN pool sessions and mandate credential re-authentication",
+      "Deploy network-wide firewall drop rule for propagation signature hash"
+    ],
+    "explanation_source": "template",
+    "model_version": "v1.4",
+    "notes": [
+      {
+        "id": 22,
+        "user_name": "Sarah Connor",
+        "note_text": "VPN tunnel severed. 14 infected hosts quarantined.",
+        "created_at": "2026-11-08T07:05:00Z"
+      }
+    ]
+  },
+  {
+    "id": 110,
+    "source_id": "dns-internal-01",
+    "attack_category": "Reconnaissance",
+    "family": "DNS-Zone-Transfer",
+    "confident": true,
+    "confidence": 0.82,
+    "anomaly_score": 0.69,
+    "severity_score": 64.0,
+    "severity_level": "Medium",
+    "severity_breakdown": {
+      "confidence": 0.82,
+      "anomaly": 0.69,
+      "category_weight": 0.65
+    },
+    "status": "New",
+    "created_at": "2026-11-08T06:20:00Z",
+    "top_features": [
+      {
+        "name": "service",
+        "value": "dns",
+        "contribution": 0.50,
+        "direction": "supports",
+        "text": "AXFR zone transfer request received from unauthorized external IP"
+      },
+      {
+        "name": "dbytes",
+        "value": 45000,
+        "contribution": 0.30,
+        "direction": "supports",
+        "text": "large DNS answer payload containing comprehensive domain zone table"
+      },
+      {
+        "name": "sload",
+        "value": 12000.0,
+        "contribution": 0.20,
+        "direction": "argues against",
+        "text": "low single request volume did not trigger volumetric alarms"
+      }
+    ],
+    "explanation_text": "Unauthorized attempt to dump complete internal DNS records using AXFR zone query. Query rejected by DNS server policy.",
+    "suggested_steps": [
+      "Verify BIND configuration allows zone transfers only to authenticated secondary name servers"
+    ],
+    "explanation_source": "template",
+    "model_version": "v1.4",
+    "notes": []
+  },
+  {
+    "id": 111,
+    "source_id": "k8s-ingress-02",
+    "attack_category": "DoS",
+    "family": "HTTP-Flood",
+    "confident": true,
+    "confidence": 0.88,
+    "anomaly_score": 0.83,
+    "severity_score": 82.0,
+    "severity_level": "High",
+    "severity_breakdown": {
+      "confidence": 0.88,
+      "anomaly": 0.83,
+      "category_weight": 0.85
+    },
+    "status": "Confirmed",
+    "created_at": "2026-11-08T05:40:00Z",
+    "top_features": [
+      {
+        "name": "rate",
+        "value": 28400.0,
+        "contribution": 0.44,
+        "direction": "supports",
+        "text": "inbound GET request frequency exceeds 28k req/sec"
+      },
+      {
+        "name": "ct_srv_dst",
+        "value": 110,
+        "contribution": 0.36,
+        "direction": "supports",
+        "text": "high concurrent connections targeted at microservice checkout API"
+      },
+      {
+        "name": "synack",
+        "value": 0.003,
+        "contribution": 0.20,
+        "direction": "supports",
+        "text": "low handshake completion time indicative of automated script runner"
+      }
+    ],
+    "explanation_text": "Layer 7 HTTP flood directed at ingress gateway microservice. Autoscaling pod limits exceeded, triggering high latency alerts.",
+    "suggested_steps": [
+      "Enable Cloudflare / CDN Under Attack mode with challenge page",
+      "Scale ingress pods and activate Redis-backed rate limiting"
+    ],
+    "explanation_source": "template",
+    "model_version": "v1.4",
+    "notes": []
+  },
+  {
+    "id": 112,
+    "source_id": "mail-relay-01",
+    "attack_category": "Exploits",
+    "family": "SMTP-Injection",
+    "confident": true,
+    "confidence": 0.84,
+    "anomaly_score": 0.77,
+    "severity_score": 74.0,
+    "severity_level": "High",
+    "severity_breakdown": {
+      "confidence": 0.84,
+      "anomaly": 0.77,
+      "category_weight": 0.80
+    },
+    "status": "New",
+    "created_at": "2026-11-08T05:00:15Z",
+    "top_features": [
+      {
+        "name": "service",
+        "value": "smtp",
+        "contribution": 0.45,
+        "direction": "supports",
+        "text": "embedded carriage-return newline sequences in RCPT header fields"
+      },
+      {
+        "name": "sbytes",
+        "value": 8192,
+        "contribution": 0.35,
+        "direction": "supports",
+        "text": "header payload length exceeds standard RFC specifications"
+      },
+      {
+        "name": "tcprtt",
+        "value": 0.045,
+        "contribution": 0.20,
+        "direction": "argues against",
+        "text": "connection latency consistent with legitimate mail exchange server"
+      }
+    ],
+    "explanation_text": "Header injection vulnerability exploit attempted against Postfix email MTA relay. Potential open relay abuse intercepted.",
+    "suggested_steps": [
+      "Review Postfix header sanitize checks and reload service",
+      "Reject outbound email queues originating from relay-01"
+    ],
+    "explanation_source": "template",
+    "model_version": "v1.4",
+    "notes": []
+  },
+  {
+    "id": 113,
+    "source_id": "git-srv-01",
+    "attack_category": "Reconnaissance",
+    "family": "Repository-Brute-Force",
+    "confident": true,
+    "confidence": 0.79,
+    "anomaly_score": 0.58,
+    "severity_score": 52.0,
+    "severity_level": "Medium",
+    "severity_breakdown": {
+      "confidence": 0.79,
+      "anomaly": 0.58,
+      "category_weight": 0.55
+    },
+    "status": "Resolved",
+    "created_at": "2026-11-08T04:20:00Z",
+    "top_features": [
+      {
+        "name": "ct_dst_sport_ltm",
+        "value": 45,
+        "contribution": 0.52,
+        "direction": "supports",
+        "text": "rapid SSH authentication attempts using dictionary passwords"
+      },
+      {
+        "name": "spkts",
+        "value": 140,
+        "contribution": 0.28,
+        "direction": "supports",
+        "text": "authentication failure reset bursts"
+      },
+      {
+        "name": "dbytes",
+        "value": 1200,
+        "contribution": 0.20,
+        "direction": "argues against",
+        "text": "no successful authorization tokens issued"
+      }
+    ],
+    "explanation_text": "Automated SSH brute-force assault on Git server port 22. Fail2Ban triggered and banned source IP for 24 hours.",
+    "suggested_steps": [
+      "Enforce public-key only authentication and disable password login on SSH"
+    ],
+    "explanation_source": "template",
+    "model_version": "v1.4",
+    "notes": [
+      {
+        "id": 25,
+        "user_name": "Analyst One",
+        "note_text": "Fail2Ban rule active. Offending IP banned.",
+        "created_at": "2026-11-08T04:30:00Z"
+      }
+    ]
+  },
+  {
+    "id": 114,
+    "source_id": "dmz-bastion-01",
+    "attack_category": "Generic",
+    "family": "Policy-Violation",
+    "confident": true,
+    "confidence": 0.65,
+    "anomaly_score": 0.35,
+    "severity_score": 32.0,
+    "severity_level": "Low",
+    "severity_breakdown": {
+      "confidence": 0.65,
+      "anomaly": 0.35,
+      "category_weight": 0.30
+    },
+    "status": "Resolved",
+    "created_at": "2026-11-08T03:40:00Z",
+    "top_features": [
+      {
+        "name": "service",
+        "value": "ntp",
+        "contribution": 0.60,
+        "direction": "supports",
+        "text": "outbound NTP synchronization request directed to unapproved pool server"
+      },
+      {
+        "name": "sload",
+        "value": 140.0,
+        "contribution": 0.40,
+        "direction": "argues against",
+        "text": "minimal packet volume confirms benign time check"
+      }
+    ],
+    "explanation_text": "Host attempted time synchronization with public pool.ntp.org instead of internal GPS master clock. Firewall blocked per policy.",
+    "suggested_steps": [
+      "Update chrony.conf on dmz-bastion-01 to point to local NTP authority"
+    ],
+    "explanation_source": "template",
+    "model_version": "v1.4",
+    "notes": []
+  },
+  {
+    "id": 115,
+    "source_id": "payment-api-01",
+    "attack_category": "Exploits",
+    "family": "SQL-Injection",
+    "confident": true,
+    "confidence": 0.98,
+    "anomaly_score": 0.94,
+    "severity_score": 96.0,
+    "severity_level": "Critical",
+    "severity_breakdown": {
+      "confidence": 0.98,
+      "anomaly": 0.94,
+      "category_weight": 0.98
+    },
+    "status": "Confirmed",
+    "created_at": "2026-11-08T03:00:10Z",
+    "top_features": [
+      {
+        "name": "trans_depth",
+        "value": 8,
+        "contribution": 0.46,
+        "direction": "supports",
+        "text": "UNION SELECT query concatenation detected in URL parameter payment_ref"
+      },
+      {
+        "name": "dbytes",
+        "value": 521400,
+        "contribution": 0.34,
+        "direction": "supports",
+        "text": "database return payload size anomalous for single transaction query"
+      },
+      {
+        "name": "response_code",
+        "value": 500,
+        "contribution": 0.20,
+        "direction": "supports",
+        "text": "backend database driver threw SQL syntax error stack trace"
+      }
+    ],
+    "explanation_text": "Targeted blind SQL injection on core payment gateway API endpoint. Data extraction attempted on transaction metadata tables.",
+    "suggested_steps": [
+      "Immediately revoke database credentials used by service and cycle secrets",
+      "Deploy hotfix replacing dynamic string query with parameterized prepared statements",
+      "Audit database transaction log for any unauthorized data dumps"
+    ],
+    "explanation_source": "template",
+    "model_version": "v1.4",
+    "notes": [
+      {
+        "id": 30,
+        "user_name": "Sarah Connor",
+        "note_text": "Database read access severed for payment-api service until patch validation.",
+        "created_at": "2026-11-08T03:15:00Z"
+      }
+    ]
+  },
+  {
+    "id": 116,
+    "source_id": "dev-sandbox-04",
+    "attack_category": "Fuzzers",
+    "family": "API-Fuzzing",
+    "confident": true,
+    "confidence": 0.81,
+    "anomaly_score": 0.62,
+    "severity_score": 55.0,
+    "severity_level": "Medium",
+    "severity_breakdown": {
+      "confidence": 0.81,
+      "anomaly": 0.62,
+      "category_weight": 0.58
+    },
+    "status": "False Alarm",
+    "created_at": "2026-11-08T02:15:00Z",
+    "top_features": [
+      {
+        "name": "ct_srv_dst",
+        "value": 65,
+        "contribution": 0.50,
+        "direction": "supports",
+        "text": "high concurrency random mutation testing against GraphQL schema"
+      },
+      {
+        "name": "sload",
+        "value": 450000.0,
+        "contribution": 0.30,
+        "direction": "supports",
+        "text": "elevated payload throughput"
+      },
+      {
+        "name": "source_ip",
+        "value": "10.200.4.15",
+        "contribution": 0.20,
+        "direction": "argues against",
+        "text": "traffic originates from internal automated QA staging runner"
+      }
+    ],
+    "explanation_text": "GraphQL endpoint fuzzing detected. Verified as part of scheduled nightly security regression test suite run by QA.",
+    "suggested_steps": [
+      "Add QA runner IP to scheduled vulnerability test exclusion list"
+    ],
+    "explanation_source": "template",
+    "model_version": "v1.4",
+    "notes": []
+  },
+  {
+    "id": 117,
+    "source_id": "corp-wifi-ap08",
+    "attack_category": "Reconnaissance",
+    "family": "Wireless-Deauth",
+    "confident": true,
+    "confidence": 0.86,
+    "anomaly_score": 0.78,
+    "severity_score": 72.0,
+    "severity_level": "High",
+    "severity_breakdown": {
+      "confidence": 0.86,
+      "anomaly": 0.78,
+      "category_weight": 0.75
+    },
+    "status": "New",
+    "created_at": "2026-11-08T01:30:00Z",
+    "top_features": [
+      {
+        "name": "rate",
+        "value": 1500.0,
+        "contribution": 0.52,
+        "direction": "supports",
+        "text": "burst of 802.11 deauthentication frames directed at access point clients"
+      },
+      {
+        "name": "spkts",
+        "value": 850,
+        "contribution": 0.30,
+        "direction": "supports",
+        "text": "spoofed BSSID source address forcing wireless client disconnects"
+      },
+      {
+        "name": "dur",
+        "value": 15.2,
+        "contribution": 0.18,
+        "direction": "supports",
+        "text": "short duration burst indicative of WPA2 handshake capture attempt"
+      }
+    ],
+    "explanation_text": "Deauthentication broadcast detected on 5GHz corporate SSID. Rogue actor attempting to force 4-way handshake capture for offline cracking.",
+    "suggested_steps": [
+      "Enable 802.11w Protected Management Frames (PMF) on corporate wireless profile",
+      "Triangulate rogue transmitter location using WIPS sensor telemetry"
+    ],
+    "explanation_source": "template",
+    "model_version": "v1.4",
+    "notes": []
+  },
+  {
+    "id": 118,
+    "source_id": "backup-srv-02",
+    "attack_category": "Analysis",
+    "family": "Port-Banner-Grab",
+    "confident": true,
+    "confidence": 0.68,
+    "anomaly_score": 0.38,
+    "severity_score": 35.0,
+    "severity_level": "Low",
+    "severity_breakdown": {
+      "confidence": 0.68,
+      "anomaly": 0.38,
+      "category_weight": 0.35
+    },
+    "status": "Resolved",
+    "created_at": "2026-11-08T01:00:00Z",
+    "top_features": [
+      {
+        "name": "service",
+        "value": "ssh",
+        "contribution": 0.55,
+        "direction": "supports",
+        "text": "SSH software banner request without initiating authentication handshake"
+      },
+      {
+        "name": "dbytes",
+        "value": 85,
+        "contribution": 0.45,
+        "direction": "argues against",
+        "text": "standard OpenSSH identification string returned"
+      }
+    ],
+    "explanation_text": "External research scanner polled SSH version string. No exploit payload attempted.",
+    "suggested_steps": [
+      "Ensure SSH port 22 is non-routable from public internet via security groups"
+    ],
+    "explanation_source": "template",
+    "model_version": "v1.4",
+    "notes": []
+  },
+  {
+    "id": 119,
+    "source_id": "vpn-gw-02",
+    "attack_category": "Backdoor",
+    "family": "C2-Beacon",
+    "confident": true,
+    "confidence": 0.91,
+    "anomaly_score": 0.87,
+    "severity_score": 88.0,
+    "severity_level": "Critical",
+    "severity_breakdown": {
+      "confidence": 0.91,
+      "anomaly": 0.87,
+      "category_weight": 0.92
+    },
+    "status": "Confirmed",
+    "created_at": "2026-11-08T00:30:10Z",
+    "top_features": [
+      {
+        "name": "dur",
+        "value": 1840.5,
+        "contribution": 0.42,
+        "direction": "supports",
+        "text": "regular heartbeat transmissions every precisely 60.0 seconds with jitter < 0.2s"
+      },
+      {
+        "name": "dbytes",
+        "value": 34800,
+        "contribution": 0.36,
+        "direction": "supports",
+        "text": "base64 encoded encrypted command-and-control payload"
+      },
+      {
+        "name": "sttl",
+        "value": 58,
+        "contribution": 0.22,
+        "direction": "supports",
+        "text": "remote destination resolves to bulletproof hosting ASN in uncooperative jurisdiction"
+      }
+    ],
+    "explanation_text": "High-confidence Command & Control (C2) beaconing detected. An internal host has established persistent outbound communication channel.",
+    "suggested_steps": [
+      "Sinkhole C2 domain at internal DNS resolver layer",
+      "Cut perimeter internet routing for host and capture volatile RAM memory"
+    ],
+    "explanation_source": "template",
+    "model_version": "v1.4",
+    "notes": [
+      {
+        "id": 35,
+        "user_name": "Alex Mercer",
+        "note_text": "C2 domain sinkholed. Host quarantined by security operations.",
+        "created_at": "2026-11-08T00:45:00Z"
+      }
+    ]
+  },
+  {
+    "id": 120,
+    "source_id": "auth-idp-01",
+    "attack_category": "Normal",
+    "family": "Legitimate-Traffic",
+    "confident": true,
+    "confidence": 0.99,
+    "anomaly_score": 0.05,
+    "severity_score": 8.0,
+    "severity_level": "Low",
+    "severity_breakdown": {
+      "confidence": 0.99,
+      "anomaly": 0.05,
+      "category_weight": 0.05
+    },
+    "status": "Resolved",
+    "created_at": "2026-11-08T00:10:00Z",
+    "top_features": [
+      {
+        "name": "tcprtt",
+        "value": 0.012,
+        "contribution": 0.50,
+        "direction": "argues against",
+        "text": "clean TLS 1.3 handshake with valid enterprise certificate authority"
+      },
+      {
+        "name": "sload",
+        "value": 4800.0,
+        "contribution": 0.50,
+        "direction": "argues against",
+        "text": "traffic metrics fall strictly within standard working-hours baseline"
+      }
+    ],
+    "explanation_text": "Standard SAML SSO token verification traffic for enterprise workforce authentication. Evaluated as completely normal behavior.",
+    "suggested_steps": [
+      "No action required"
+    ],
+    "explanation_source": "template",
+    "model_version": "v1.4",
+    "notes": []
+  }
+]
