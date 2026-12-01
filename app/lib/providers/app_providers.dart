@@ -1,12 +1,16 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../data/mock/mock_auth_repository.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
+import '../app/api_config.dart';
+import '../data/api/api_auth_repository.dart';
+import '../data/api/api_client.dart';
+import '../data/api/api_incident_repository.dart';
+import '../data/api/api_settings_repository.dart';
+import '../data/api/api_stats_repository.dart';
 import '../data/mock/mock_config.dart';
-import '../data/mock/mock_incident_repository.dart';
-import '../data/mock/mock_settings_repository.dart';
 import '../data/mock/mock_simulation_repository.dart';
-import '../data/mock/mock_stats_repository.dart';
 import '../data/repositories/auth_repository.dart';
 import '../data/repositories/incident_repository.dart';
 import '../data/repositories/settings_repository.dart';
@@ -21,20 +25,22 @@ import 'incident_filters.dart';
 
 // --- Repositories ---
 
+final apiClientProvider = Provider<ApiClient>((ref) => ApiClient());
+
 final incidentRepositoryProvider = Provider<IncidentRepository>((ref) {
-  return MockIncidentRepository();
+  return ApiIncidentRepository(ref.read(apiClientProvider));
 });
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  return MockAuthRepository();
+  return ApiAuthRepository(ref.read(apiClientProvider));
 });
 
 final statsRepositoryProvider = Provider<StatsRepository>((ref) {
-  return MockStatsRepository();
+  return ApiStatsRepository(ref.read(apiClientProvider));
 });
 
 final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
-  return MockSettingsRepository();
+  return ApiSettingsRepository(ref.read(apiClientProvider));
 });
 
 final simulationRepositoryProvider = Provider<SimulationRepository>((ref) {
@@ -91,17 +97,40 @@ final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(() {
 
 class ServerAlertLevelNotifier extends Notifier<String> {
   @override
-  String build() => 'High';
+  String build() {
+    final user = ref.watch(currentUserProvider); // reload after login / logout
+    if (user != null) _load();
+    return 'High';
+  }
 
-  Future<void> setLevel(String level) async {
-    state = level;
-    final repo = ref.read(settingsRepositoryProvider);
-    await repo.setServerAlertLevel(level);
+  /// Reads the real value from the backend so the screen shows the truth.
+  Future<void> _load() async {
+    try {
+      final level = await ref.read(settingsRepositoryProvider).getServerAlertLevel();
+      if (!ref.mounted) return;
+      state = level;
+      _enforceRule(level);
+    } catch (_) {
+      // keep the default; the screen still works
+    }
+  }
 
-    // Enforce Rule 10: user level cannot be lower than server level
+  /// Rule 10: a user's level cannot be lower than the server's.
+  void _enforceRule(String level) {
     final userLevel = ref.read(userAlertLevelProvider);
     if (level == 'Critical' && userLevel == 'High and Critical') {
       ref.read(userAlertLevelProvider.notifier).setLevel('Critical only');
+    }
+  }
+
+  Future<void> setLevel(String level) async {
+    final previous = state;
+    state = level;
+    try {
+      await ref.read(settingsRepositoryProvider).setServerAlertLevel(level);
+      _enforceRule(level);
+    } catch (_) {
+      if (ref.mounted) state = previous; // the server refused (not admin, or unreachable)
     }
   }
 }
@@ -239,74 +268,118 @@ class LiveAlertsState {
 }
 
 class LiveAlertsNotifier extends Notifier<LiveAlertsState> {
-  Timer? _timer;
-  int _streamIndex = 0;
-  List<Incident> _pool = [];
+  WebSocketChannel? _channel;
+  StreamSubscription<dynamic>? _sub;
+  Timer? _retry;
+  Timer? _ping;
+  int _attempt = 0;
+  int _gen = 0; // changes on every rebuild, so stale callbacks can tell they are old
 
   @override
   LiveAlertsState build() {
+    final user = ref.watch(currentUserProvider); // rebuild on login / logout
+    final gen = ++_gen;
     ref.onDispose(() {
-      _timer?.cancel();
+      _closeSocket();
+      _retry?.cancel();
     });
 
-    _initialize();
+    if (user != null) {
+      _loadRecent(gen);
+      _connect(gen);
+    }
 
     return const LiveAlertsState(
       alerts: [],
       isPaused: false,
-      connectionStatus: ConnectionStateStatus.live,
+      connectionStatus: ConnectionStateStatus.reconnecting,
     );
   }
 
-  Future<void> _initialize() async {
-    final repo = ref.read(incidentRepositoryProvider);
-    final all = await repo.getIncidents();
-    _pool = List<Incident>.from(all);
-
-    // Initial population with items matching filter
-    final userLevel = ref.read(userAlertLevelProvider);
-    final filtered = _filterByAlertLevel(_pool.take(5).toList(), userLevel);
-    state = state.copyWith(alerts: filtered);
-
-    _startTimer();
+  bool _passes(Incident i, String level) {
+    if (level == 'Critical only') return i.severity == Severity.critical;
+    return i.severity == Severity.critical || i.severity == Severity.high;
   }
 
-  List<Incident> _filterByAlertLevel(List<Incident> items, String level) {
-    if (level == 'Critical only') {
-      return items.where((i) => i.severity == Severity.critical).toList();
-    }
-    return items
-        .where((i) => i.severity == Severity.critical || i.severity == Severity.high)
-        .toList();
-  }
-
-  void _startTimer() {
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 6), (timer) {
-      if (state.isPaused || _pool.isEmpty) return;
-
-      _streamIndex = (_streamIndex + 1) % _pool.length;
-      final template = _pool[_streamIndex];
-
-      // Create a fresh mock live alert
-      final liveIncident = template.copyWith(
-        id: 200 + DateTime.now().millisecondsSinceEpoch % 800,
-        createdAt: DateTime.now(),
-        status: IncidentStatus.newIncident,
+  /// The latest alerts already in the database, so the tab is not empty on open.
+  Future<void> _loadRecent(int gen) async {
+    try {
+      final all = await ref.read(incidentRepositoryProvider).getIncidents();
+      if (gen != _gen) return;
+      final level = ref.read(userAlertLevelProvider);
+      final recent = all.where((i) => _passes(i, level)).take(10).toList();
+      final have = state.alerts.map((a) => a.id).toSet();
+      state = state.copyWith(
+        alerts: [...state.alerts, ...recent.where((r) => !have.contains(r.id))].take(30).toList(),
       );
+    } catch (_) {
+      // the list screens show their own errors; the live tab just stays empty
+    }
+  }
 
-      final userLevel = ref.read(userAlertLevelProvider);
-      final passesFilter = (userLevel == 'Critical only')
-          ? liveIncident.severity == Severity.critical
-          : (liveIncident.severity == Severity.critical ||
-              liveIncident.severity == Severity.high);
-
-      if (passesFilter) {
-        state = state.copyWith(
-          alerts: [liveIncident, ...state.alerts.take(29)],
-        );
+  Future<void> _connect(int gen) async {
+    final token = ref.read(apiClientProvider).token;
+    if (token == null || gen != _gen) return;
+    try {
+      final channel = WebSocketChannel.connect(
+        Uri.parse('${ApiConfig.wsUrl}/ws/alerts?token=$token'),
+      );
+      await channel.ready;
+      if (gen != _gen) {
+        channel.sink.close();
+        return;
       }
-    });
+      _channel = channel;
+      _attempt = 0;
+      _setConnection(gen, ConnectionStateStatus.live);
+      _ping = Timer.periodic(const Duration(seconds: 20), (_) {
+        try {
+          channel.sink.add('ping');
+        } catch (_) {}
+      });
+      _sub = channel.stream.listen(
+        (msg) => _onMessage(gen, msg),
+        onDone: () => _scheduleRetry(gen),
+        onError: (_) => _scheduleRetry(gen),
+      );
+    } catch (_) {
+      _scheduleRetry(gen);
+    }
+  }
+
+  void _onMessage(int gen, dynamic msg) {
+    if (gen != _gen || state.isPaused) return;
+    try {
+      final data = json.decode(msg as String) as Map<String, dynamic>;
+      if (data['type'] != 'incident') return;
+      final incident = Incident.fromJson(data['incident'] as Map<String, dynamic>);
+      if (!_passes(incident, ref.read(userAlertLevelProvider))) return;
+      state = state.copyWith(alerts: [incident, ...state.alerts.take(29)]);
+    } catch (_) {}
+  }
+
+  void _scheduleRetry(int gen) {
+    if (gen != _gen) return;
+    _closeSocket();
+    _setConnection(gen, ConnectionStateStatus.reconnecting);
+    final seconds = 1 << (_attempt > 4 ? 4 : _attempt); // 1, 2, 4, 8, 16
+    _attempt++;
+    _retry?.cancel();
+    _retry = Timer(Duration(seconds: seconds), () => _connect(gen));
+  }
+
+  void _closeSocket() {
+    _ping?.cancel();
+    _sub?.cancel();
+    _channel?.sink.close();
+    _ping = null;
+    _sub = null;
+    _channel = null;
+  }
+
+  void _setConnection(int gen, ConnectionStateStatus status) {
+    if (gen != _gen) return;
+    state = state.copyWith(connectionStatus: status);
   }
 
   void togglePause() {
