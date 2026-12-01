@@ -10,7 +10,7 @@ from fastapi import (Depends, FastAPI, HTTPException, Query, WebSocket,
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_
 
-from . import config
+from . import config, simulation
 from .db import Counter, Incident, Note, SessionLocal, Setting, User, init_db, now
 from .security import (admin_only, current_user, get_db, make_token,
                        user_from_token, verify_password, worker_or_admin)
@@ -105,18 +105,19 @@ class IngestBody(BaseModel):
     event: dict
 
 
-@app.post("/ingest")
-async def ingest(body: IngestBody, db=Depends(get_db), _=Depends(worker_or_admin),
-                 detect=Depends(get_detector)):
-    result = await detect(body.event)
+async def process_event(db, source_id: str, event: dict, detect) -> dict:
+    """Run one event through the detector and store an incident if it is an attack.
+    A live alert goes out when the severity reaches the server alert level.
+    Used by /ingest and by the Simulation Lab."""
+    result = await detect(event)
     bump(db, "events_processed")
     if not result.get("alert"):
         db.commit()
         return {"created": False, "p_attack": result.get("p_attack")}
 
     inc = Incident(
-        source_id=body.source_id,
-        service=str(body.event.get("service", "-")),
+        source_id=source_id,
+        service=str(event.get("service", "-")),
         attack_category=result["attack_category"],
         attack_family=result.get("attack_family"),
         name_is_confident=result.get("name_is_confident", True),
@@ -138,6 +139,12 @@ async def ingest(body: IngestBody, db=Depends(get_db), _=Depends(worker_or_admin
     if LEVEL_RANK[inc.severity_level] >= LEVEL_RANK[server_level(db)]:
         await hub.send_all({"type": "incident", "incident": data})
     return {"created": True, "incident": data}
+
+
+@app.post("/ingest")
+async def ingest(body: IngestBody, db=Depends(get_db), _=Depends(worker_or_admin),
+                 detect=Depends(get_detector)):
+    return await process_event(db, body.source_id, body.event, detect)
 
 
 # ---------- incidents ----------
@@ -293,3 +300,40 @@ async def ws_alerts(ws: WebSocket, token: str = ""):
         pass
     finally:
         hub.clients.discard(ws)
+
+# ---------- simulation lab (admin only) ----------
+sim = simulation.Simulation()
+
+
+async def _sim_send(source_id: str, event: dict) -> bool:
+    """One replayed event, through the same path as /ingest. True if an incident was created."""
+    db = SessionLocal()
+    try:
+        out = await process_event(db, source_id, event, call_detector)
+        return out["created"]
+    finally:
+        db.close()
+
+
+class SimStartBody(BaseModel):
+    scenario: str = "DoS"          # Normal, DoS, Reconnaissance, Exploits
+    intensity: str = "Medium"      # Low (2/s), Medium (5/s), High (10/s)
+    total: int = Field(100, ge=1, le=2000)
+
+
+@app.get("/simulation/status")
+async def sim_status(_=Depends(admin_only)):
+    return sim.status()
+
+
+@app.post("/simulation/start")
+async def sim_start(body: SimStartBody, _=Depends(admin_only)):
+    try:
+        return sim.start(body.scenario, body.intensity, body.total, _sim_send)
+    except simulation.SimulationError as e:
+        raise HTTPException(e.status, str(e))
+
+
+@app.post("/simulation/stop")
+async def sim_stop(_=Depends(admin_only)):
+    return sim.stop()

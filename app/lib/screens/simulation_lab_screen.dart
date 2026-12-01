@@ -118,7 +118,7 @@ class SimulationLabScreen extends ConsumerWidget {
             _buildControlCard(
               context,
               title: 'Injection Intensity',
-              subtitle: 'Stream velocity: Low (2/s), Medium (5/s), High (10/s)',
+              subtitle: 'Stream velocity: Low (2/s), Medium (5/s), High (10/s). Sends 200 events.',
               isDark: isDark,
               child: Row(
                 children: _intensities.map((intensity) {
@@ -231,6 +231,16 @@ class SimulationLabScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
+                  if (simStatus.error != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      simStatus.error!,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isDark ? AppColors.sevCriticalDark : AppColors.sevCriticalLight,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

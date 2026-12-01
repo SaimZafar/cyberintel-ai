@@ -8,9 +8,9 @@ import '../data/api/api_auth_repository.dart';
 import '../data/api/api_client.dart';
 import '../data/api/api_incident_repository.dart';
 import '../data/api/api_settings_repository.dart';
+import '../data/api/api_simulation_repository.dart';
 import '../data/api/api_stats_repository.dart';
 import '../data/mock/mock_config.dart';
-import '../data/mock/mock_simulation_repository.dart';
 import '../data/repositories/auth_repository.dart';
 import '../data/repositories/incident_repository.dart';
 import '../data/repositories/settings_repository.dart';
@@ -44,7 +44,7 @@ final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
 });
 
 final simulationRepositoryProvider = Provider<SimulationRepository>((ref) {
-  return MockSimulationRepository();
+  return ApiSimulationRepository(ref.read(apiClientProvider));
 });
 
 // --- User & Auth ---
@@ -405,14 +405,46 @@ final liveAlertsProvider =
 // --- Simulation Lab Provider ---
 
 class SimulationNotifier extends Notifier<SimulationStatus> {
-  Timer? _tickTimer;
+  Timer? _poll;
 
   @override
   SimulationStatus build() {
-    ref.onDispose(() {
-      _tickTimer?.cancel();
-    });
+    final user = ref.watch(currentUserProvider); // reset on login / logout
+    ref.onDispose(() => _poll?.cancel());
+    if (user != null && user.isAdmin) _sync();
     return SimulationStatus.initial();
+  }
+
+  SimulationRepository get _repo => ref.read(simulationRepositoryProvider);
+
+  String _message(Object e) => e.toString().replaceFirst('Exception: ', '');
+
+  /// If a replay is already running on the server (or just finished), show it.
+  Future<void> _sync() async {
+    try {
+      final s = await _repo.getStatus();
+      if (!ref.mounted) return;
+      if (s.state != SimulationState.idle) state = s;
+      if (s.isRunning) _startPolling();
+    } catch (_) {
+      // the screen still works; Start will show the real error
+    }
+  }
+
+  void _startPolling() {
+    _poll?.cancel();
+    _poll = Timer.periodic(const Duration(seconds: 1), (_) => _refresh());
+  }
+
+  Future<void> _refresh() async {
+    try {
+      final s = await _repo.getStatus();
+      if (!ref.mounted) return;
+      state = s;
+      if (!s.isRunning) _poll?.cancel();
+    } catch (_) {
+      // a missed poll is fine; the next one will catch up
+    }
   }
 
   void setScenario(String scenario) {
@@ -425,43 +457,32 @@ class SimulationNotifier extends Notifier<SimulationStatus> {
     state = state.copyWith(intensity: intensity);
   }
 
-  void start() {
+  Future<void> start() async {
     if (state.isRunning) return;
-
-    state = state.copyWith(
-      state: SimulationState.running,
-      eventsSent: 0,
-    );
-
-    // Rates: Low = 2 per sec (1 every 500ms), Medium = 5 per sec (1 every 200ms), High = 10 per sec (1 every 100ms)
-    final intervalMs = switch (state.intensity.toLowerCase()) {
-      'low' => 500,
-      'high' => 100,
-      _ => 200, // medium
-    };
-
-    _tickTimer?.cancel();
-    _tickTimer = Timer.periodic(Duration(milliseconds: intervalMs), (timer) {
-      final currentSent = state.eventsSent + 1;
-      if (currentSent >= state.eventsTotal) {
-        timer.cancel();
-        state = state.copyWith(
-          eventsSent: state.eventsTotal,
-          state: SimulationState.stopped,
-        );
-      } else {
-        state = state.copyWith(eventsSent: currentSent);
-      }
-    });
+    state = state.copyWith(clearError: true);
+    try {
+      final s = await _repo.start(state.scenario, state.intensity);
+      if (!ref.mounted) return;
+      state = s;
+      _startPolling();
+    } catch (e) {
+      if (ref.mounted) state = state.copyWith(error: _message(e));
+    }
   }
 
-  void stop() {
-    _tickTimer?.cancel();
-    state = state.copyWith(state: SimulationState.stopped);
+  Future<void> stop() async {
+    try {
+      final s = await _repo.stop();
+      _poll?.cancel();
+      if (!ref.mounted) return;
+      state = s;
+    } catch (e) {
+      if (ref.mounted) state = state.copyWith(error: _message(e));
+    }
   }
 
   void reset() {
-    _tickTimer?.cancel();
+    _poll?.cancel();
     state = SimulationStatus.initial();
   }
 }

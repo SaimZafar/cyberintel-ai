@@ -24,6 +24,7 @@ class SimulationStatus {
   final String intensity;
   final int eventsSent;
   final int eventsTotal;
+  final String? error;
 
   const SimulationStatus({
     required this.state,
@@ -31,6 +32,7 @@ class SimulationStatus {
     required this.intensity,
     required this.eventsSent,
     required this.eventsTotal,
+    this.error,
   });
 
   bool get isRunning => state == SimulationState.running;
@@ -51,6 +53,7 @@ class SimulationStatus {
       intensity: j['intensity'] as String? ?? 'Medium',
       eventsSent: j['events_sent'] as int? ?? 0,
       eventsTotal: j['events_total'] as int? ?? 500,
+      error: j['error'] as String?,
     );
   }
 
@@ -68,6 +71,8 @@ class SimulationStatus {
     String? intensity,
     int? eventsSent,
     int? eventsTotal,
+    String? error,
+    bool clearError = false,
   }) {
     return SimulationStatus(
       state: state ?? this.state,
@@ -75,6 +80,7 @@ class SimulationStatus {
       intensity: intensity ?? this.intensity,
       eventsSent: eventsSent ?? this.eventsSent,
       eventsTotal: eventsTotal ?? this.eventsTotal,
+      error: clearError ? null : (error ?? this.error),
     );
   }
 }
