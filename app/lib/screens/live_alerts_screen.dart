@@ -64,7 +64,7 @@ class LiveAlertsScreen extends ConsumerWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  liveState.isPaused ? 'Stream Paused' : 'Live Ingestion Active (6s interval)',
+                  liveState.isPaused ? 'Stream Paused' : (liveState.connectionStatus.name == 'live' ? 'Live feed connected': 'Reconnecting to server...'),                  
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
