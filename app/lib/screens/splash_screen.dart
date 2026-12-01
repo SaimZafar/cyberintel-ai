@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../app/theme.dart';
-import '../providers/app_providers.dart';
+import '../services/biometric_service.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -18,19 +18,16 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     _checkSavedLogin();
   }
 
+  /// Every launch: fingerprint first (when enabled and supported), then the password screen.
   Future<void> _checkSavedLogin() async {
     await Future.delayed(const Duration(milliseconds: 1500));
     if (!mounted) return;
 
-    final authRepo = ref.read(authRepositoryProvider);
-    final hasSaved = await authRepo.hasSavedLogin();
-
+    final bio = ref.read(biometricServiceProvider);
+    final useBiometric = await bio.isEnabled() && await bio.isAvailable();
     if (!mounted) return;
-    if (hasSaved) {
-      context.go('/biometric');
-    } else {
-      context.go('/login');
-    }
+
+    context.go(useBiometric ? '/biometric' : '/login');
   }
 
   @override

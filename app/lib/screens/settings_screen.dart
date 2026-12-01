@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../app/theme.dart';
 import '../providers/app_providers.dart';
+import '../services/biometric_service.dart';
 import '../widgets/offline_banner.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -217,14 +218,33 @@ class SettingsScreen extends ConsumerWidget {
                         contentPadding: EdgeInsets.zero,
                         title: const Text('Biometric Authentication'),
                         subtitle: const Text('Require fingerprint / Face ID on app resume'),
-                        value: true,
-                        onChanged: (val) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Biometric unlock ${val ? "enabled" : "disabled"}'),
-                              duration: const Duration(seconds: 1),
-                            ),
-                          );
+                        value: ref.watch(biometricEnabledProvider),
+                        onChanged: (val) async {
+                          final service = ref.read(biometricServiceProvider);
+                          final messenger = ScaffoldMessenger.of(context);
+                          if (val) {
+                            // Turning it on needs a real confirmation from the phone.
+                            if (!await service.isAvailable()) {
+                              messenger.showSnackBar(const SnackBar(
+                                content: Text(
+                                    'Set up a fingerprint or screen lock in your phone settings first.'),
+                              ));
+                              return;
+                            }
+                            final r = await service.authenticate(
+                                reason: 'Confirm to turn on biometric unlock');
+                            if (!r.ok) {
+                              if (r.message != null) {
+                                messenger.showSnackBar(SnackBar(content: Text(r.message!)));
+                              }
+                              return;
+                            }
+                          }
+                          await ref.read(biometricEnabledProvider.notifier).set(val);
+                          messenger.showSnackBar(SnackBar(
+                            content: Text('Biometric unlock ${val ? "enabled" : "disabled"}'),
+                            duration: const Duration(seconds: 1),
+                          ));
                         },
                       ),
                     ],

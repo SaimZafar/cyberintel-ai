@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../app/theme.dart';
-import '../providers/app_providers.dart';
+import '../services/biometric_service.dart';
 
 class BiometricScreen extends ConsumerStatefulWidget {
-  const BiometricScreen({super.key});
+  const BiometricScreen({super.key, this.returnTo});
+
+  /// Set when the app locked itself after being away: where to go back to once unlocked.
+  /// Null on a fresh launch, where the password screen comes next.
+  final String? returnTo;
 
   @override
   ConsumerState<BiometricScreen> createState() => _BiometricScreenState();
@@ -14,26 +18,34 @@ class BiometricScreen extends ConsumerStatefulWidget {
 class _BiometricScreenState extends ConsumerState<BiometricScreen> {
   bool _isAuthenticating = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // Ask for the fingerprint as soon as the screen opens.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _handleUnlock());
+  }
+
+  void _snack(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  /// Fresh launch: fingerprint, then the password screen.
+  /// Coming back after being away: fingerprint, then straight back to where you were.
   Future<void> _handleUnlock() async {
-    setState(() {
-      _isAuthenticating = true;
-    });
+    if (_isAuthenticating) return;
+    setState(() => _isAuthenticating = true);
 
     try {
-      final authRepo = ref.read(authRepositoryProvider);
-      final user = await authRepo.authenticateBiometric();
+      final result = await ref.read(biometricServiceProvider).authenticate();
       if (!mounted) return;
-
-      if (user != null) {
-        ref.read(currentUserProvider.notifier).setUser(user);
-        context.go('/dashboard');
+      if (!result.ok) {
+        if (result.message != null) _snack(result.message!);
+        return;
       }
+      final back = widget.returnTo;
+      context.go(back != null && back.startsWith('/') ? back : '/login');
     } finally {
-      if (mounted) {
-        setState(() {
-          _isAuthenticating = false;
-        });
-      }
+      if (mounted) setState(() => _isAuthenticating = false);
     }
   }
 
@@ -84,7 +96,7 @@ class _BiometricScreenState extends ConsumerState<BiometricScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Touch the biometric sensor or use Face ID to authenticate session',
+                  'Use your fingerprint or face to continue. You will sign in with your password next.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 14,
@@ -107,20 +119,7 @@ class _BiometricScreenState extends ConsumerState<BiometricScreen> {
                             ),
                           )
                         : const Icon(Icons.lock_open_rounded, size: 20),
-                    label: Text(_isAuthenticating ? 'Authenticating...' : 'Unlock Console'),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                // Password Alternative Button
-                TextButton(
-                  onPressed: () => context.go('/login'),
-                  child: Text(
-                    'Use password instead',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: isDark ? AppColors.primaryTealLight : AppColors.primaryTeal,
-                    ),
+                    label: Text(_isAuthenticating ? 'Authenticating...' : 'Unlock'),
                   ),
                 ),
                 const SizedBox(height: 24),
