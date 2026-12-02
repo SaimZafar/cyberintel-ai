@@ -4,8 +4,11 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 
-# data (large, and the UNSW license is unchecked)
-data/
+# data (large). Only the small demo sample used by the Simulation Lab is kept.
+data/*
+!data/processed/
+data/processed/*
+!data/processed/demo_pool.parquet
 
 # old 34-feature backups
 models_34feat/
