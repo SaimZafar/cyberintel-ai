@@ -21,7 +21,9 @@ class ApiStatsRepository implements StatsRepository {
   @override
   Future<AnalyticsData> getAnalytics() async {
     try {
-      final res = await _api.dio.get('/stats/analytics');
+      // Tell the server our UTC offset so the chart labels match the phone's clock.
+      final res = await _api.dio.get('/stats/analytics',
+          queryParameters: {'tz_offset': DateTime.now().timeZoneOffset.inMinutes});
       return AnalyticsData.fromJson(res.data as Map<String, dynamic>);
     } catch (e) {
       throw Exception(ApiClient.messageFor(e));

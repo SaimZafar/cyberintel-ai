@@ -231,29 +231,38 @@ def summary(db=Depends(get_db), _=Depends(current_user)):
             "events_processed": ev.value if ev else 0, "connection": "live"}
 
 
-def _dataset(rows, days):
+def _dataset(rows, days, offset_minutes=0):
+    """Chart data. Times are shifted by the viewer's UTC offset so labels match their clock."""
+    shift = timedelta(minutes=offset_minutes)
     cats = Tally(r.attack_category for r in rows)
     sev = Tally(r.severity_level for r in rows)
     svc = Tally(r.service for r in rows)
     over = Tally()
     for r in rows:
-        t = r.created_at
-        over[t.strftime("%H:00") if days == 1 else t.strftime("%d %b")] += 1
+        t = r.created_at + shift
+        if days == 1:
+            bucket = t.replace(minute=0, second=0, microsecond=0)              # the hour
+        else:
+            bucket = t.replace(hour=0, minute=0, second=0, microsecond=0)      # the day
+        over[bucket] += 1
+    label = "%H:00" if days == 1 else "%d %b"
     return {
         "by_category": dict(cats.most_common()),
-        "over_time": [{"label": k, "count": v} for k, v in sorted(over.items())],
+        # sorted by the real time, not by the label text ("01 Dec" must come after "30 Nov")
+        "over_time": [{"label": k.strftime(label), "count": v} for k, v in sorted(over.items())],
         "by_severity": {k: sev.get(k, 0) for k in ["Low", "Medium", "High", "Critical"]},
         "top_services": [{"service": k, "count": v} for k, v in svc.most_common(5)],
     }
 
 
 @app.get("/stats/analytics")
-def analytics(db=Depends(get_db), _=Depends(current_user)):
+def analytics(tz_offset: int = Query(0, ge=-840, le=840, description="viewer's offset from UTC, in minutes"),
+              db=Depends(get_db), _=Depends(current_user)):
     out = {}
     for key, days in (("today", 1), ("7d", 7), ("30d", 30)):
         since = now() - timedelta(days=days)
         rows = db.query(Incident).filter(Incident.created_at >= since).all()
-        out[key] = _dataset(rows, days)
+        out[key] = _dataset(rows, days, tz_offset)
     return out
 
 

@@ -165,7 +165,7 @@ class AnalyticsScreen extends ConsumerWidget {
                         ),
                       ),
                       Text(
-                        '${e.value} events',
+                        '${e.value} ${e.value == 1 ? 'event' : 'events'}',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,

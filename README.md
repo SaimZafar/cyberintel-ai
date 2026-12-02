@@ -52,7 +52,7 @@ Create one virtual environment at the repo root and install both parts:
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install -r ai/requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+pip install -r ai/requirements.txt
 pip install -r backend/requirements.txt
 ```
 

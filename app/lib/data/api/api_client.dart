@@ -10,17 +10,33 @@ class ApiClient {
           receiveTimeout: const Duration(seconds: 20),
           headers: {'Content-Type': 'application/json'},
         )) {
-    dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
-      final t = token;
-      if (t != null) options.headers['Authorization'] = 'Bearer $t';
-      handler.next(options);
-    }));
+    dio.interceptors.add(InterceptorsWrapper(
+      onRequest: (options, handler) {
+        final t = token;
+        if (t != null) options.headers['Authorization'] = 'Bearer $t';
+        handler.next(options);
+      },
+      onError: (error, handler) {
+        // The server rejected our saved login (it expired). A wrong password at sign-in is not that.
+        final expired = error.response?.statusCode == 401 &&
+            token != null &&
+            !error.requestOptions.path.endsWith('/auth/login');
+        if (expired) {
+          token = null;
+          onUnauthorized?.call();
+        }
+        handler.next(error);
+      },
+    ));
   }
 
   final Dio dio;
 
   /// Set after login, cleared on logout.
   String? token;
+
+  /// Called when the saved login has expired, so the app can go back to sign-in.
+  void Function()? onUnauthorized;
 
   /// A message a person can read, whatever went wrong.
   static String messageFor(Object error) {

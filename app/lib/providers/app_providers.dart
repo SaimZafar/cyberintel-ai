@@ -25,7 +25,15 @@ import 'incident_filters.dart';
 
 // --- Repositories ---
 
-final apiClientProvider = Provider<ApiClient>((ref) => ApiClient());
+final Provider<ApiClient> apiClientProvider = Provider<ApiClient>((ref) {
+  final client = ApiClient();
+  // The server says the saved login has expired: forget it and go back to sign-in.
+  client.onUnauthorized = () {
+    ref.read(authRepositoryProvider).clearSavedLogin();
+    ref.read(currentUserProvider.notifier).setUser(null);
+  };
+  return client;
+});
 
 final incidentRepositoryProvider = Provider<IncidentRepository>((ref) {
   return ApiIncidentRepository(ref.read(apiClientProvider));

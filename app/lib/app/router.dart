@@ -19,8 +19,14 @@ import '../services/biometric_service.dart';
 final routerProvider = Provider<GoRouter>((ref) {
   final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'rootNav');
 
+  // Re-run the redirect whenever the user logs in or out (including when a session expires).
+  final refresh = ValueNotifier<int>(0);
+  ref.listen(currentUserProvider, (previous, next) => refresh.value++);
+  ref.onDispose(refresh.dispose);
+
   final router = GoRouter(
     navigatorKey: rootNavigatorKey,
+    refreshListenable: refresh,
     initialLocation: '/splash',
     redirect: (context, state) {
       final user = ref.read(currentUserProvider);
